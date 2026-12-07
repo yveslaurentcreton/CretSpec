@@ -44,6 +44,7 @@ export default defineConfig({
         { label: 'Project and lock files', slug: 'reference/manifest' },
         { label: 'Skills and agent context', slug: 'reference/skills' },
         { label: 'Configuration', slug: 'reference/configuration' },
+        { label: 'Privacy', slug: 'reference/privacy' },
       ] },
       { label: 'Contribute', items: [
         { label: 'Development', slug: 'contribute/development' },
