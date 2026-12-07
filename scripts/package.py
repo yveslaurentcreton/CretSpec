@@ -14,6 +14,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "https://github.com/yveslaurentcreton/CretSpec"
+# The WinGet catalog asks for a privacy policy; website/src/content/docs/reference/privacy.md
+# is published here.
+PRIVACY_URL = "https://yveslaurentcreton.github.io/CretSpec/reference/privacy/"
 TARGETS = (
     "x86_64-pc-windows-msvc",
     "x86_64-unknown-linux-gnu",
@@ -207,7 +210,7 @@ end
         ".locale.en-US": dict(common, PackageLocale="en-US", Publisher="Yves-Laurent Creton",
             PackageName="CretSpec", License="MIT", LicenseUrl=f"{REPOSITORY}/blob/v{release}/LICENSE",
             ShortDescription="Prepare a complete development project from its specification",
-            PackageUrl=REPOSITORY, Moniker="cspec", ManifestType="defaultLocale"),
+            PackageUrl=REPOSITORY, PrivacyUrl=PRIVACY_URL, Moniker="cspec", ManifestType="defaultLocale"),
         # A portable zip installer exposes its command through PortableCommandAlias.
         ".installer": dict(common, InstallerType="zip", NestedInstallerType="portable",
             NestedInstallerFiles=[{"RelativeFilePath": "cspec.exe", "PortableCommandAlias": "cspec"}],

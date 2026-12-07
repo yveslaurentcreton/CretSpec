@@ -59,8 +59,10 @@ The **Package installation** workflow runs after each release upload and can als
 | Channel | Maintainer procedure |
 | --- | --- |
 | Homebrew | The public [tap](https://github.com/yveslaurentcreton/homebrew-tap) checks releases daily. Its **Packages** workflow verifies downloads, audits and tests the candidate on Intel and Apple silicon macOS, then commits a successful update. Dispatch it manually to update sooner. Failed tests leave the previous formula active. |
-| WinGet | Run `winget validate --manifest <version-directory>` and the installation workflow, then submit the three generated manifests for one version to `microsoft/winget-pkgs` from your fork. Keep the PR limited to that version. Catalog review determines availability. Future versions use the same procedure; automatic cross-repository submission is not configured. |
+| WinGet | Run `winget validate --manifest <version-directory>` and the installation workflow, then submit the three generated manifests for one version to `microsoft/winget-pkgs` from your fork. Keep the PR limited to that version. Catalog review determines availability. Answer reviewer questions promptly: the catalog closes inactive submissions, and only its moderators can reopen them. Future versions use the same procedure; automatic cross-repository submission is not configured. |
 | AUR | Use the maintainer's AUR account and SSH key. Validate/build on Arch Linux, compare `makepkg --printsrcinfo` with `.SRCINFO`, install and test `cspec`. Commit and push to `cretspec-bin` after verifying ownership and the public download. |
+
+The WinGet manifests link to the [privacy page](/CretSpec/reference/privacy/). Update that page in the same change when `cspec` starts using the network differently or stores other data.
 
 Before first submission, confirm names are available and downloads work anonymously. Never add registry credentials to product files. Update the installation page when a channel is actually usable.
 

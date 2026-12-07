@@ -23,6 +23,10 @@ class Packages(unittest.TestCase):
             self.assertIn("NestedInstallerFiles:\n- RelativeFilePath: cspec.exe\n  PortableCommandAlias: cspec\n", manifest)
             self.assertIn("UpgradeBehavior: uninstallPrevious\n", manifest)
             self.assertNotIn("Commands:", manifest)
+            locale = next((root / "packages/winget").rglob("*.locale.en-US.yaml")).read_text()
+            self.assertIn(f"PrivacyUrl: {package.PRIVACY_URL}\n", locale)
+            page = package.PRIVACY_URL.removeprefix("https://yveslaurentcreton.github.io/CretSpec/").rstrip("/")
+            self.assertTrue((package.ROOT / f"website/src/content/docs/{page}.md").is_file())
             for path in (root / "packages/winget").rglob("*.yaml"):
                 lines = path.read_text().splitlines()
                 self.assertTrue(lines[0].startswith("# yaml-language-server: $schema="))
