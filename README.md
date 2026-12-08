@@ -34,7 +34,8 @@ Without it, you clone every repository by hand, copy your rules into each one an
 | Platform | Install |
 | --- | --- |
 | macOS | `brew install yveslaurentcreton/tap/cretspec` |
-| Windows / Linux | [Download a native executable](https://github.com/yveslaurentcreton/CretSpec/releases/latest) and follow the [installation guide](https://yveslaurentcreton.github.io/CretSpec/start/install/). |
+| Windows | `winget install --exact --id YvesLaurentCreton.CretSpec --source winget` |
+| Linux | [Download a native executable](https://github.com/yveslaurentcreton/CretSpec/releases/latest) and follow the [installation guide](https://yveslaurentcreton.github.io/CretSpec/start/install/). |
 
 **2. Try the demo.** It is public, so you need no account or key:
 
