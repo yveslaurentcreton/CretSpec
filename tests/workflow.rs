@@ -139,12 +139,22 @@ impl Fixture {
         self.binary_cli(Path::new(env!("CARGO_BIN_EXE_cspec")), args)
     }
     fn binary_cli(&self, binary: &Path, args: &[&str]) -> Output {
-        Command::new(binary)
+        let mut command = Command::new(binary);
+        command
             .args(args)
             .current_dir(&self.destination)
-            .env("CRETSPEC_HOME", self.root.join("personal config"))
-            .output()
-            .unwrap()
+            .env("CRETSPEC_HOME", self.root.join("personal config"));
+        // A concurrent fork can briefly hold the copied executable open for writing
+        // on Linux. Only retry if the OS refused to start the process.
+        for _ in 0..10 {
+            match command.output() {
+                Err(error) if error.kind() == std::io::ErrorKind::ExecutableFileBusy => {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                result => return result.unwrap(),
+            }
+        }
+        command.output().unwrap()
     }
 }
 
