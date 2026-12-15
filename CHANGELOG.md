@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/yveslaurentcreton/CretSpec/compare/v0.8.1...v0.8.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* remove empty skill directories during sync ([#3](https://github.com/yveslaurentcreton/CretSpec/issues/3)) ([c6950d5](https://github.com/yveslaurentcreton/CretSpec/commit/c6950d5ebd0f37223fa81a407c2c5e57c391b4bb))
+
 ## [0.8.1](https://github.com/yveslaurentcreton/CretSpec/compare/v0.8.0...v0.8.1) (2026-10-29)
 
 
