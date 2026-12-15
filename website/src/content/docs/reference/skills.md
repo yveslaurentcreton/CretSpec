@@ -108,7 +108,9 @@ The spec's ignored `.local/` contains:
 
 Synchronization validates sources and conflicts before changing outputs, replaces individual files atomically, then commits ownership metadata. It is not one atomic filesystem transaction across all repositories. If interrupted, run `cspec sync` again. A pending journal and manual edits are preserved when they conflict. Do not delete ownership metadata while generated files exist: without it, CretSpec treats those files as unmanaged.
 
-When a source skill or role disappears or integrations are disabled, only unchanged files recorded as owned are removed. Empty folders of a removed role are removed too. Unrelated resources and directories are preserved. Local Git exclusion entries may remain and are harmless. A completed guidelines adoption remains adopted if a later integration refresh fails; reconcile the reported file and run `cspec sync`.
+When you rename or remove a skill, remove a resource or disable an integration, `cspec sync` removes only unchanged files it previously generated. It removes the skill and resource folders those files leave empty. In the workspace and repositories, cleanup stops at `.agents/skills/` or `.claude/skills/`. Removing a role also removes its empty role folder. Unrelated files and folders are preserved.
+
+Local Git exclusion entries may remain and are harmless. A completed guidelines adoption remains adopted if a later integration refresh fails. Reconcile the reported file and run `cspec sync`.
 
 ## Structured output
 

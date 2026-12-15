@@ -20,6 +20,8 @@ use std::{
 const STATE: &str = "agents-state.json";
 const PENDING: &str = "agents-pending.json";
 const STATE_LIMIT: u64 = 16 * 1024 * 1024;
+const AGENT_SKILLS: &str = ".agents/skills";
+const CLAUDE_SKILLS: &str = ".claude/skills";
 
 struct SyncLock(fs::File);
 
@@ -747,10 +749,10 @@ fn desired(info: &ProjectInfo, owned: &State) -> Result<BTreeMap<String, Resourc
     let has = |agent| info.manifest.agents.contains(&agent);
     let mut directories = Vec::new();
     if has(Agent::Codex) || (!has(Agent::Claude) && (has(Agent::Copilot) || has(Agent::Cursor))) {
-        directories.push(".agents/skills");
+        directories.push(AGENT_SKILLS);
     }
     if has(Agent::Claude) {
-        directories.push(".claude/skills");
+        directories.push(CLAUDE_SKILLS);
     }
     for (index, project) in info.tree.projects.iter().enumerate().skip(1) {
         if let Some(file) = project.context.as_ref().and_then(|c| c.file_name()) {
@@ -827,8 +829,8 @@ const TRACKED_NAMES: [&str; 8] = [
     "AGENTS.override.md",
     "CLAUDE.md",
     "CLAUDE.local.md",
-    ".agents/skills",
-    ".claude/skills",
+    AGENT_SKILLS,
+    CLAUDE_SKILLS,
     ".github/instructions/cspec.instructions.md",
     ".cursor/rules/cspec.mdc",
 ];
@@ -1015,15 +1017,25 @@ fn prepare_role_base(info: &ProjectInfo, base: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Removes directories of a removed role output once they are empty.
-fn remove_empty_role_directories(info: &ProjectInfo, path: &Path) {
-    let roles = info.project_root.join(ROLES_DIRECTORY);
-    let mut current = path.parent();
-    while let Some(directory) = current {
-        if !directory.starts_with(&roles) || fs::remove_dir(directory).is_err() {
+/// Role folders are generated in full. Elsewhere only prune below a skills root.
+fn remove_empty_directories(info: &ProjectInfo, target: &Target) {
+    let keep = if target.role {
+        info.project_root.clone()
+    } else {
+        let Some(root) = [AGENT_SKILLS, CLAUDE_SKILLS]
+            .into_iter()
+            .map(|directory| target.base.join(directory))
+            .find(|root| target.path.starts_with(root))
+        else {
+            return;
+        };
+        root
+    };
+    for directory in target.path.ancestors().skip(1) {
+        if directory == keep || !directory.starts_with(&keep) || fs::remove_dir(directory).is_err()
+        {
             break;
         }
-        current = directory.parent();
     }
 }
 
@@ -1117,9 +1129,7 @@ pub fn sync(info: &ProjectInfo) -> Result<SyncResult> {
             }
             fs::remove_file(&target.path)?;
             result.removed += 1;
-            if target.role {
-                remove_empty_role_directories(info, &target.path);
-            }
+            remove_empty_directories(info, &target);
         }
     }
     files::write_json(&local.join(STATE), &committed)?;

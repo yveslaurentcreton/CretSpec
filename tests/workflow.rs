@@ -139,12 +139,22 @@ impl Fixture {
         self.binary_cli(Path::new(env!("CARGO_BIN_EXE_cspec")), args)
     }
     fn binary_cli(&self, binary: &Path, args: &[&str]) -> Output {
-        Command::new(binary)
+        let mut command = Command::new(binary);
+        command
             .args(args)
             .current_dir(&self.destination)
-            .env("CRETSPEC_HOME", self.root.join("personal config"))
-            .output()
-            .unwrap()
+            .env("CRETSPEC_HOME", self.root.join("personal config"));
+        // A concurrent fork can briefly hold the copied executable open for writing
+        // on Linux. Only retry if the OS refused to start the process.
+        for _ in 0..10 {
+            match command.output() {
+                Err(error) if error.kind() == std::io::ErrorKind::ExecutableFileBusy => {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                result => return result.unwrap(),
+            }
+        }
+        command.output().unwrap()
     }
 }
 
@@ -464,8 +474,65 @@ fn synchronization_preflights_conflicts_and_preserves_unrelated_resources() {
     fs::write(&keep, "Unmanaged notes").unwrap();
     fs::remove_dir_all(&source).unwrap();
     agents::sync(&info).unwrap();
-    assert!(!first.exists());
+    assert!(!first.parent().unwrap().exists());
     assert_eq!(fs::read(&keep).unwrap(), b"Unmanaged notes");
+    agents::check(&info).unwrap();
+}
+
+#[test]
+fn sync_prunes_empty_skill_and_resource_directories_across_the_workspace() {
+    let f = v2_fixture();
+    let info = f.clone();
+    role_source(
+        &info,
+        "app-dev",
+        "description: Develop the application.\nrepositories: [app, infra]\n",
+        "Check the application.",
+    );
+    let skills = info.spec.join("spec/skills");
+    let source = skill_source(&skills, "check-app", "Check the application.");
+    fs::create_dir_all(source.join("references/examples")).unwrap();
+    fs::write(source.join("references/examples/case.json"), "{}").unwrap();
+    agents::sync(&info).unwrap();
+
+    let mut outputs = Vec::new();
+    for base in [
+        info.project_root.clone(),
+        info.spec.clone(),
+        info.editable_guidelines.clone(),
+        info.project_root.join("Sample"),
+        info.project_root.join("infra"),
+        info.project_root.join("roles/app-dev"),
+    ] {
+        for directory in [".agents/skills", ".claude/skills"] {
+            let output = base.join(directory);
+            assert!(
+                output
+                    .join("check-app/references/examples/case.json")
+                    .is_file()
+            );
+            outputs.push(output);
+        }
+    }
+
+    fs::rename(source, skills.join("validate-app")).unwrap();
+    let renamed = skill_source(&skills, "validate-app", "Validate the application.");
+    agents::sync(&info).unwrap();
+    for output in &outputs {
+        assert!(!output.join("check-app").exists(), "{}", output.display());
+        assert!(
+            output
+                .join("validate-app/references/examples/case.json")
+                .is_file()
+        );
+    }
+
+    fs::remove_dir_all(renamed.join("references")).unwrap();
+    agents::sync(&info).unwrap();
+    for output in &outputs {
+        assert!(!output.join("validate-app/references").exists());
+        assert!(output.join("validate-app/SKILL.md").is_file());
+    }
     agents::check(&info).unwrap();
 }
 
@@ -607,24 +674,14 @@ fn integration_selection_removes_only_owned_files_and_can_be_disabled() {
             .join(".agents/skills/cspec-workspace/SKILL.md")
             .is_file()
     );
-    assert!(
-        !info
-            .code()
-            .join(".claude/skills/cspec-workspace/SKILL.md")
-            .exists()
-    );
+    assert!(children(&info.code().join(".claude/skills")).is_empty());
     assert!(!info.code().join("CLAUDE.md").exists());
     definition.agents.clear();
     files::write_json(&info.spec.join("project.json"), &definition).unwrap();
     let changed = workspace::info(&info.spec, false, &|_| {}).unwrap();
     agents::sync(&changed).unwrap();
     assert!(!info.code().join("AGENTS.md").exists());
-    assert!(
-        !info
-            .code()
-            .join(".agents/skills/cspec-workspace/SKILL.md")
-            .exists()
-    );
+    assert!(children(&info.code().join(".agents/skills")).is_empty());
     agents::check(&changed).unwrap();
     let mut old = serde_json::to_value(&f.manifest).unwrap();
     old.as_object_mut().unwrap().remove("agents");
